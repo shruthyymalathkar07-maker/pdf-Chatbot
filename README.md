@@ -1,72 +1,55 @@
 # Multimodal AI Assistant
 
-A production-oriented, full-stack multimodal AI assistant inspired by ChatGPT with a dark-first futuristic visual identity (`#151419` near-black charcoal, `#211F28` secondary dark, `#A99AE5` lavender, `#91B5D2` powder blue).
+A full-stack multimodal AI assistant built with **Next.js (TypeScript)** on the frontend and **FastAPI + PostgreSQL (`pgvector`)** on the backend.
 
-## Capabilities
+I built this to bring together text chat, PDF question answering (with a proper RAG pipeline), image understanding/generation/editing, and voice interaction into one clean dark-mode workspace.
 
-1. **Welcome & Authentication**:
-   - Central realistic 3D AI robot with 6 smoothly orbiting capability icons (respects `prefers-reduced-motion`).
-   - Official **Google OAuth 2.0**, **Apple Sign-In**, and **Email + Password** authentication with persistent HTTP-only cookie sessions, account switching, and cross-device conversation sync.
-2. **Main Chat Interface**:
-   - Collapsible sidebar (desktop/tablet) + mobile drawer with New Chat, Search Conversations, Rename, Delete with confirmation, Settings, and User Account.
-   - Server-Sent Events (SSE) streaming responses, Markdown rendering, Copy, and Regenerate.
-3. **PDF Assistant (Real RAG Pipeline)**:
-   - Upload PDFs with status tracking (`uploading`, `extracting_text`, `processing`, `generating_embeddings`, `ready`, `failed`).
-   - PyMuPDF text extraction + `pytesseract` OCR fallback for scanned PDFs -> text cleaning -> semantic chunking with configurable size/overlap -> embeddings -> PostgreSQL + `pgvector` storage with strict per-user isolation.
-   - Retrieval + lexical reranking + grounded LLM Q&A with page-number citations and answer styles (`Standard`, `Simple`, `Exam Answer`, `Revision Notes`, `Chapter Summary`).
-4. **Image Understanding, Generation & Editing**:
-   - Vision Q&A on uploaded or camera-captured images.
-   - Image generation with a **backend-enforced free-tier limit of 3 successful generations per rolling 24-hour window** (failed generations do not count).
-   - Image editing on uploaded or previously generated images with Original vs. Edited comparison.
-5. **Voice Assistant**:
-   - Dedicated near-black voice screen with a central **audio-level-reactive glowing orb** driven by Web Audio API (`AnalyserNode`), Speech-to-Text, AI response, and Text-to-Speech.
+## Features
 
----
+- **Auth & Sessions**: Google OAuth, Apple Sign-In, and Email/Password login with persistent HTTP-only cookie sessions and cross-device chat sync.
+- **Chat**: Streaming responses over SSE, conversation search, rename/delete, copy, and regenerate.
+- **PDF Assistant (RAG)**: Upload PDFs, extract text with PyMuPDF (with `pytesseract` OCR fallback for scanned pages), chunk with overlap, generate embeddings, and store vectors in `pgvector` with per-user isolation and page-number citations.
+- **Images**:
+  - Analyse uploaded or camera-captured images.
+  - Generate images from prompts (enforces a rolling 3-per-24h free-tier limit on the backend; failed runs don't count).
+  - Edit uploaded or previously generated images and compare original vs. edited side by side.
+- **Voice Mode**: Dedicated voice screen with a live Web Audio API (`AnalyserNode`) orb that reacts to microphone input, plus speech-to-text and text-to-speech.
 
-## Project Structure
+## Stack
 
-```text
-pdf chatbot/
-├── backend/
-│   ├── app/
-│   │   ├── core/          # Config, database (Postgres + pgvector), security, rate limiting
-│   │   ├── models/        # 14 SQLAlchemy PostgreSQL tables
-│   │   ├── routers/       # /auth, /users, /conversations, /messages, /files, /pdf, /rag, /images, /voice, /usage, /settings
-│   │   ├── schemas/       # Pydantic request/response schemas
-│   │   └── services/      # Storage, AI providers, embeddings, PDF/OCR, RAG, image gen/edit, voice, usage
-│   ├── tests/             # Pytest integration suite
-│   ├── .env.example
-│   ├── Dockerfile
-│   └── requirements.txt
-├── frontend/
-│   ├── public/images/     # Central 3D AI robot asset
-│   ├── src/
-│   │   ├── app/           # Next.js App Router pages & design system
-│   │   ├── components/    # RobotOrbitHero, WelcomeAuthScreen, ChatWorkspace, VoiceAssistantModal, SettingsModal
-│   │   └── lib/           # API client & TypeScript types
-│   ├── .env.example
-│   └── Dockerfile
-└── docker-compose.yml
+- **Frontend**: Next.js 15, React 19, TypeScript, Tailwind CSS
+- **Backend**: Python 3.10+, FastAPI, SQLAlchemy (async), PyMuPDF, Pillow
+- **Database**: PostgreSQL 16 + `pgvector`
+- **Storage**: Local disk (dev) or S3-compatible object storage (prod)
+
+## Getting Started
+
+### 1. Environment Variables
+
+Backend (`backend/.env`):
+```bash
+cp backend/.env.example backend/.env
+```
+Fill in `DATABASE_URL`, `SECRET_KEY`, and your AI provider key (`GEMINI_API_KEY` or `OPENAI_API_KEY`). Add `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` and Apple keys if you want OAuth enabled.
+
+Frontend (`frontend/.env.local`):
+```bash
+cp frontend/.env.example frontend/.env.local
 ```
 
----
+### 2. Run with Docker Compose
 
-## Quick Start (Docker Compose)
+```bash
+docker compose up --build
+```
+- Frontend: `http://localhost:3000`
+- Backend API & Swagger docs: `http://localhost:8000/docs`
 
-1. Copy `backend/.env.example` to `backend/.env` and fill in your credentials (`SECRET_KEY`, `GEMINI_API_KEY` or `OPENAI_API_KEY`, and optionally `GOOGLE_CLIENT_ID`/`GOOGLE_CLIENT_SECRET` and Apple Sign-In keys).
-2. Copy `frontend/.env.example` to `frontend/.env.local`.
-3. Run:
-   ```bash
-   docker compose up --build
-   ```
-4. Open `http://localhost:3000` (Frontend) and `http://localhost:8000/docs` (FastAPI Swagger).
+### 3. Run Locally (Without Docker)
 
-## Local Development (Without Docker)
-
-### Backend
+**Backend**
 ```bash
 cd backend
-cp .env.example .env
 python -m venv .venv
 # Windows: .venv\Scripts\activate
 # macOS/Linux: source .venv/bin/activate
@@ -74,15 +57,14 @@ pip install -r requirements.txt
 uvicorn app.main:app --reload --port 8000
 ```
 
-### Frontend
+**Frontend**
 ```bash
 cd frontend
-cp .env.example .env.local
 npm install
 npm run dev
 ```
 
-## Running Tests
+## Tests
 
 ```bash
 cd backend
