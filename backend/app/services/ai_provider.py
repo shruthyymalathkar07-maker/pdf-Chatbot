@@ -1,3 +1,4 @@
+import asyncio
 import base64
 from collections.abc import AsyncIterator
 from typing import Any, Optional, Protocol
@@ -48,13 +49,26 @@ class GeminiProvider:
             contents.append({"role": role, "parts": [{"text": m["content"]}]})
         return contents, system_prompt
 
+    async def _call_with_retry(self, fn):
+        for attempt in range(3):
+            try:
+                return await fn()
+            except Exception as exc:
+                msg = str(exc)
+                if ("503" in msg or "UNAVAILABLE" in msg or "overloaded" in msg.lower()) and attempt < 2:
+                    await asyncio.sleep(2)
+                    continue
+                raise
+
     async def generate_chat(self, messages: list[dict[str, str]], system_prompt: Optional[str] = None) -> str:
         contents, sys_inst = self._build_contents(messages, system_prompt)
         config = {"system_instruction": sys_inst} if sys_inst else None
-        resp = await self.client.aio.models.generate_content(
-            model=settings.GEMINI_CHAT_MODEL,
-            contents=contents,
-            config=config,
+        resp = await self._call_with_retry(
+            lambda: self.client.aio.models.generate_content(
+                model=settings.GEMINI_CHAT_MODEL,
+                contents=contents,
+                config=config,
+            )
         )
         return resp.text or ""
 
@@ -63,10 +77,12 @@ class GeminiProvider:
     ) -> AsyncIterator[str]:
         contents, sys_inst = self._build_contents(messages, system_prompt)
         config = {"system_instruction": sys_inst} if sys_inst else None
-        stream = await self.client.aio.models.generate_content_stream(
-            model=settings.GEMINI_CHAT_MODEL,
-            contents=contents,
-            config=config,
+        stream = await self._call_with_retry(
+            lambda: self.client.aio.models.generate_content_stream(
+                model=settings.GEMINI_CHAT_MODEL,
+                contents=contents,
+                config=config,
+            )
         )
         async for chunk in stream:
             if getattr(chunk, "text", None):
@@ -75,9 +91,11 @@ class GeminiProvider:
     async def analyze_image(self, image_bytes: bytes, mime_type: str, question: str) -> str:
         from google.genai import types
         part = types.Part.from_bytes(data=image_bytes, mime_type=mime_type)
-        resp = await self.client.aio.models.generate_content(
-            model=settings.GEMINI_VISION_MODEL,
-            contents=[part, question],
+        resp = await self._call_with_retry(
+            lambda: self.client.aio.models.generate_content(
+                model=settings.GEMINI_VISION_MODEL,
+                contents=[part, question],
+            )
         )
         return resp.text or ""
 
