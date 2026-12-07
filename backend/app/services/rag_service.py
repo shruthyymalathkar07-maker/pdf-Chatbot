@@ -47,6 +47,16 @@ async def ingest_pdf_document(db: AsyncSession, document: Document, uploaded_fil
         await db.commit()
 
         chunks = chunk_pages(pages, document_id=document.id)
+        # Keep large reports within free-tier per-minute embedding quotas
+        if len(chunks) > 75:
+            total_chars = sum(len(p.text) for p in pages)
+            adaptive_size = max(settings.RAG_CHUNK_SIZE, (total_chars // 70) + 1)
+            chunks = chunk_pages(
+                pages,
+                document_id=document.id,
+                chunk_size=adaptive_size,
+                chunk_overlap=min(200, adaptive_size // 6),
+            )
         if not chunks:
             document.status = "failed"
             document.error_message = "Document produced zero text chunks."

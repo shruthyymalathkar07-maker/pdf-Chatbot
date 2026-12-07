@@ -1,3 +1,4 @@
+import asyncio
 import hashlib
 import math
 from functools import lru_cache
@@ -38,16 +39,24 @@ class GeminiEmbeddingProvider:
         from google.genai import types
         out: list[list[float]] = []
         config = types.EmbedContentConfig(output_dimensionality=settings.EMBEDDING_DIMENSION)
-        batch_size = 50
+        batch_size = 25
         for i in range(0, len(texts), batch_size):
             batch = texts[i : i + batch_size]
-            resp = await self.client.aio.models.embed_content(
-                model=self.model_name,
-                contents=batch,
-                config=config,
-            )
-            for emb in resp.embeddings:
-                out.append(list(emb.values))
+            for attempt in range(3):
+                try:
+                    resp = await self.client.aio.models.embed_content(
+                        model=self.model_name,
+                        contents=batch,
+                        config=config,
+                    )
+                    for emb in resp.embeddings:
+                        out.append(list(emb.values))
+                    break
+                except Exception as exc:
+                    if ("429" in str(exc) or "RESOURCE_EXHAUSTED" in str(exc)) and attempt < 2:
+                        await asyncio.sleep(25)
+                        continue
+                    raise
         return out
 
 
