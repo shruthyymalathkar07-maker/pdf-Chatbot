@@ -74,7 +74,7 @@ class Settings(BaseSettings):
     OPENAI_EMBEDDING_MODEL: str = "text-embedding-3-small"
 
     # Image Generation & Editing
-    IMAGE_PROVIDER: str = "gemini"  # gemini | openai | mock
+    IMAGE_PROVIDER: str = "pollinations"  # pollinations | gemini | openai | mock
     GEMINI_IMAGE_MODEL: str = "gemini-2.5-flash-image"
     GEMINI_IMAGE_EDIT_MODEL: str = "gemini-2.5-flash-image"
     OPENAI_IMAGE_MODEL: str = "gpt-image-1"

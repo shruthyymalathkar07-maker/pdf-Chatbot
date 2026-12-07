@@ -1,7 +1,9 @@
 import base64
 import io
 from typing import Tuple
+from urllib.parse import quote
 
+import httpx
 from fastapi import HTTPException, status
 from PIL import Image, ImageDraw
 
@@ -13,9 +15,24 @@ settings = get_settings()
 async def generate_image_bytes(prompt: str) -> Tuple[bytes, str, str, str]:
     """
     Returns (image_bytes, mime_type, provider_name, model_name).
-    Provider-independent wrapper supporting Gemini Imagen, OpenAI, and Mock (tests).
+    Provider-independent wrapper supporting Pollinations (free), Gemini, OpenAI, and Mock (tests).
     """
     provider = settings.IMAGE_PROVIDER.lower()
+
+    if provider == "pollinations":
+        encoded = quote(prompt.strip())
+        url = f"https://image.pollinations.ai/prompt/{encoded}?width=1024&height=1024&nologo=true"
+        async with httpx.AsyncClient(timeout=60, follow_redirects=True) as client:
+            for attempt in range(2):
+                resp = await client.get(url)
+                if resp.status_code == 200 and resp.headers.get("content-type", "").startswith("image/"):
+                    return resp.content, resp.headers["content-type"].split(";")[0], "pollinations", "flux"
+                if resp.status_code >= 500 and attempt == 0:
+                    continue
+                raise HTTPException(
+                    status_code=502,
+                    detail=f"Free image generator returned {resp.status_code}. Please try again.",
+                )
 
     if provider == "gemini":
         if not settings.GEMINI_API_KEY:
@@ -113,6 +130,14 @@ async def edit_image_bytes(
     Returns (edited_image_bytes, mime_type, provider_name).
     """
     provider = settings.IMAGE_PROVIDER.lower()
+    if provider == "pollinations":
+        provider = "gemini" if settings.GEMINI_API_KEY else ("openai" if settings.OPENAI_API_KEY else "pollinations")
+
+    if provider == "pollinations":
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="Image editing requires GEMINI_API_KEY (with billing) or OPENAI_API_KEY.",
+        )
 
     if provider == "gemini":
         if not settings.GEMINI_API_KEY:
