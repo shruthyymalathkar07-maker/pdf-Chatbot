@@ -51,29 +51,24 @@ def extract_pdf_pages(pdf_bytes: bytes) -> tuple[list[ExtractedPage], dict[str, 
     pages: list[ExtractedPage] = []
     meta = {k: str(v) for k, v in (doc.metadata or {}).items() if v}
 
-    ocr_count = 0
     for idx in range(len(doc)):
-        page = doc[idx]
-        text = clean_extracted_text(page.get_text("text") or "")
-        used_ocr = False
+        text = clean_extracted_text(doc[idx].get_text("text") or "")
+        if text:
+            pages.append(ExtractedPage(page_number=idx + 1, text=text, used_ocr=False))
 
-        if len(text) < 25 and ocr_count < 15:
-            # Attempt OCR on rendered page image for scanned PDFs (capped to keep 512MB hosts fast)
+    # Only run OCR if the PDF has no selectable text at all (purely scanned PDF),
+    # capped to keep 512MB hosts fast and within memory limits.
+    if not pages:
+        for idx in range(min(len(doc), 5)):
             try:
                 import pytesseract
-                pix = page.get_pixmap(dpi=150)
+                pix = doc[idx].get_pixmap(dpi=110)
                 img = Image.open(io.BytesIO(pix.tobytes("png")))
                 ocr_text = clean_extracted_text(pytesseract.image_to_string(img) or "")
-                ocr_count += 1
-                if len(ocr_text) > len(text):
-                    text = ocr_text
-                    used_ocr = True
+                if ocr_text:
+                    pages.append(ExtractedPage(page_number=idx + 1, text=ocr_text, used_ocr=True))
             except Exception:
-                # OCR binary (tesseract) may not be installed in all environments; keep extracted text
                 pass
-
-        if text:
-            pages.append(ExtractedPage(page_number=idx + 1, text=text, used_ocr=used_ocr))
 
     meta["page_count"] = len(doc)
     doc.close()
