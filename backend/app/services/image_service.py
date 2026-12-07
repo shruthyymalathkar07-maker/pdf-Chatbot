@@ -1,3 +1,4 @@
+import asyncio
 import base64
 import io
 from typing import Tuple
@@ -21,18 +22,64 @@ async def generate_image_bytes(prompt: str) -> Tuple[bytes, str, str, str]:
 
     if provider == "pollinations":
         encoded = quote(prompt.strip())
-        url = f"https://image.pollinations.ai/prompt/{encoded}?width=1024&height=1024&nologo=true"
+        headers = {}
+        if settings.POLLINATIONS_API_KEY:
+            headers["Authorization"] = f"Bearer {settings.POLLINATIONS_API_KEY}"
+
+        urls = [
+            f"https://gen.pollinations.ai/image/{encoded}?model=flux&width=1024&height=1024",
+            f"https://image.pollinations.ai/prompt/{encoded}?width=1024&height=1024&nologo=true",
+        ]
         async with httpx.AsyncClient(timeout=60, follow_redirects=True) as client:
-            for attempt in range(2):
-                resp = await client.get(url)
-                if resp.status_code == 200 and resp.headers.get("content-type", "").startswith("image/"):
-                    return resp.content, resp.headers["content-type"].split(";")[0], "pollinations", "flux"
-                if resp.status_code >= 500 and attempt == 0:
-                    continue
-                raise HTTPException(
-                    status_code=502,
-                    detail=f"Free image generator returned {resp.status_code}. Please try again.",
+            for url in urls:
+                try:
+                    resp = await client.get(url, headers=headers)
+                    if resp.status_code == 200 and resp.headers.get("content-type", "").startswith("image/"):
+                        return resp.content, resp.headers["content-type"].split(";")[0], "pollinations", "flux"
+                except Exception:
+                    pass
+
+            # Free fallback: AI Horde (anonymous community GPU cluster, no key/card required)
+            try:
+                horde_resp = await client.post(
+                    "https://stablehorde.net/api/v2/generate/async",
+                    headers={"apikey": "0000000000", "Client-Agent": "DeskmateAI:1.0"},
+                    json={
+                        "prompt": prompt.strip(),
+                        "params": {"width": 512, "height": 512, "steps": 20},
+                    },
                 )
+                if horde_resp.status_code == 202:
+                    job_id = horde_resp.json().get("id")
+                    if job_id:
+                        for _ in range(20):
+                            await asyncio.sleep(2)
+                            chk = await client.get(
+                                f"https://stablehorde.net/api/v2/generate/check/{job_id}",
+                                headers={"Client-Agent": "DeskmateAI:1.0"},
+                            )
+                            if chk.status_code == 200 and chk.json().get("done"):
+                                st = await client.get(
+                                    f"https://stablehorde.net/api/v2/generate/status/{job_id}",
+                                    headers={"Client-Agent": "DeskmateAI:1.0"},
+                                )
+                                gens = st.json().get("generations") or []
+                                if gens and gens[0].get("img"):
+                                    img_val = gens[0]["img"]
+                                    if img_val.startswith("http"):
+                                        img_dl = await client.get(img_val)
+                                        if img_dl.status_code == 200:
+                                            return img_dl.content, "image/webp", "aihorde", "stable-diffusion"
+                                    else:
+                                        return base64.b64decode(img_val), "image/webp", "aihorde", "stable-diffusion"
+                                break
+            except Exception:
+                pass
+
+        raise HTTPException(
+            status_code=502,
+            detail="Free image generators are busy right now. Please try again in a moment (or add a free POLLINATIONS_API_KEY from enter.pollinations.ai).",
+        )
 
     if provider == "gemini":
         if not settings.GEMINI_API_KEY:

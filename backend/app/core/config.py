@@ -75,6 +75,7 @@ class Settings(BaseSettings):
 
     # Image Generation & Editing
     IMAGE_PROVIDER: str = "pollinations"  # pollinations | gemini | openai | mock
+    POLLINATIONS_API_KEY: str = ""
     GEMINI_IMAGE_MODEL: str = "gemini-2.5-flash-image"
     GEMINI_IMAGE_EDIT_MODEL: str = "gemini-2.5-flash-image"
     OPENAI_IMAGE_MODEL: str = "gpt-image-1"
