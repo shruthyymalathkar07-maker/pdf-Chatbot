@@ -1,0 +1,64 @@
+from contextlib import asynccontextmanager
+import logging
+
+from fastapi import Depends, FastAPI
+from fastapi.middleware.cors import CORSMiddleware
+
+from app.core.config import get_settings
+from app.core.database import init_db
+from app.core.rate_limit import rate_limit_dependency
+from app.routers import (
+    auth,
+    conversations,
+    files,
+    images,
+    messages,
+    pdf,
+    rag,
+    settings as settings_router,
+    usage,
+    users,
+    voice,
+)
+
+logging.basicConfig(level=logging.INFO)
+settings = get_settings()
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    await init_db()
+    yield
+
+
+app = FastAPI(
+    title=settings.APP_NAME,
+    version="1.0.0",
+    lifespan=lifespan,
+    dependencies=[Depends(rate_limit_dependency)],
+)
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=settings.cors_origins_list,
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
+app.include_router(auth.router)
+app.include_router(users.router)
+app.include_router(conversations.router)
+app.include_router(messages.router)
+app.include_router(files.router)
+app.include_router(pdf.router)
+app.include_router(rag.router)
+app.include_router(images.router)
+app.include_router(voice.router)
+app.include_router(usage.router)
+app.include_router(settings_router.router)
+
+
+@app.get("/health")
+async def health():
+    return {"status": "ok", "app": settings.APP_NAME}
