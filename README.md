@@ -1,63 +1,68 @@
-# Multimodal AI Assistant
+# PDF & Multimodal Chatbot
 
-A full-stack multimodal AI assistant built with **Next.js (TypeScript)** on the frontend and **FastAPI + PostgreSQL (`pgvector`)** on the backend.
-
-I built this to bring together text chat, PDF question answering (with a proper RAG pipeline), image understanding/generation/editing, and voice interaction into one clean dark-mode workspace.
+A full-stack AI assistant built with Next.js and FastAPI. It supports regular chat, PDF question-answering using a RAG pipeline, image analysis, image generation/editing, and voice input/output.
 
 ## Features
 
-- **Auth & Sessions**: Google OAuth, Apple Sign-In, and Email/Password login with persistent HTTP-only cookie sessions and cross-device chat sync.
-- **Chat**: Streaming responses over SSE, conversation search, rename/delete, copy, and regenerate.
-- **PDF Assistant (RAG)**: Upload PDFs, extract text with PyMuPDF (with `pytesseract` OCR fallback for scanned pages), chunk with overlap, generate embeddings, and store vectors in `pgvector` with per-user isolation and page-number citations.
-- **Images**:
-  - Analyse uploaded or camera-captured images.
-  - Generate images from prompts (enforces a rolling 3-per-24h free-tier limit on the backend; failed runs don't count).
-  - Edit uploaded or previously generated images and compare original vs. edited side by side.
-- **Voice Mode**: Dedicated voice screen with a live Web Audio API (`AnalyserNode`) orb that reacts to microphone input, plus speech-to-text and text-to-speech.
+- **Authentication**: Google OAuth, Apple Sign-In, and email/password login with persistent sessions.
+- **Chat**: Streaming responses, conversation history, search, rename, delete, copy, and regenerate.
+- **PDF Q&A (RAG)**: Upload PDFs, extract text (with OCR fallback for scanned pages), chunk and embed into PostgreSQL (`pgvector`), and ask questions with page-level source citations.
+- **Images**: Upload or capture images to ask questions about them, generate new images (limited to 3 per 24 hours per user on the free tier), and edit existing or generated images.
+- **Voice Mode**: Microphone input with an audio-reactive UI, speech-to-text, and optional text-to-speech replies.
 
 ## Stack
 
-- **Frontend**: Next.js 15, React 19, TypeScript, Tailwind CSS
-- **Backend**: Python 3.10+, FastAPI, SQLAlchemy (async), PyMuPDF, Pillow
-- **Database**: PostgreSQL 16 + `pgvector`
-- **Storage**: Local disk (dev) or S3-compatible object storage (prod)
+- **Frontend**: Next.js (App Router), TypeScript, Tailwind CSS
+- **Backend**: Python, FastAPI, SQLAlchemy (async)
+- **Database**: PostgreSQL with `pgvector`
+- **Storage**: Local disk (dev) or S3-compatible object storage
 
-## Getting Started
+## Project Layout
 
-### 1. Environment Variables
+- `backend/` — FastAPI app, database models, RAG pipeline, AI service wrappers, and pytest suite
+- `frontend/` — Next.js app, UI components, and API client
+- `docker-compose.yml` — Postgres (`pgvector`), backend, and frontend services
 
-Backend (`backend/.env`):
+## Setup
+
+### 1. Environment variables
+
+Copy the example env files and add your own keys:
+
 ```bash
 cp backend/.env.example backend/.env
-```
-Fill in `DATABASE_URL`, `SECRET_KEY`, and your AI provider key (`GEMINI_API_KEY` or `OPENAI_API_KEY`). Add `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` and Apple keys if you want OAuth enabled.
-
-Frontend (`frontend/.env.local`):
-```bash
 cp frontend/.env.example frontend/.env.local
 ```
 
-### 2. Run with Docker Compose
+In `backend/.env`, set at minimum:
+- `DATABASE_URL`
+- `SECRET_KEY`
+- `GEMINI_API_KEY` or `OPENAI_API_KEY` (depending on which provider you use)
+- Optional OAuth keys if enabling Google or Apple sign-in (`GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `APPLE_CLIENT_ID`, etc.)
+
+### 2. Run with Docker
 
 ```bash
 docker compose up --build
 ```
+
 - Frontend: `http://localhost:3000`
-- Backend API & Swagger docs: `http://localhost:8000/docs`
+- Backend API docs: `http://localhost:8000/docs`
 
-### 3. Run Locally (Without Docker)
+### 3. Run locally without Docker
 
-**Backend**
+**Backend:**
+
 ```bash
 cd backend
 python -m venv .venv
-# Windows: .venv\Scripts\activate
-# macOS/Linux: source .venv/bin/activate
+source .venv/bin/activate   # Windows: .venv\Scripts\activate
 pip install -r requirements.txt
 uvicorn app.main:app --reload --port 8000
 ```
 
-**Frontend**
+**Frontend:**
+
 ```bash
 cd frontend
 npm install
