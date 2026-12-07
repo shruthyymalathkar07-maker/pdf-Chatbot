@@ -139,7 +139,10 @@ async def retrieve_relevant_chunks(
     embedder = get_embedding_provider()
     query_vec = (await embedder.embed_texts([query]))[0]
 
-    dialect_name = db.bind.dialect.name if db.bind else "sqlite"
+    try:
+        dialect_name = db.get_bind().dialect.name
+    except Exception:
+        dialect_name = "sqlite"
 
     candidates: list[tuple[DocumentChunk, Document, float]] = []
 

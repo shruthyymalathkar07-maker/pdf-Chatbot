@@ -671,10 +671,9 @@ export default function ChatWorkspace({
           </div>
         </header>
 
-        {/* Main Content Area */}
-        <div className="flex-1 overflow-y-auto px-3 sm:px-6 py-4">
-          {errorBanner && (
-            <div className="max-w-3xl mx-auto mb-4 flex items-center justify-between gap-3 rounded-xl border border-red-500/40 bg-red-500/10 px-4 py-2.5 text-xs sm:text-sm text-red-200">
+        {errorBanner && (
+          <div className="px-3 sm:px-6 pt-3 bg-[#151419]">
+            <div className="max-w-3xl mx-auto flex items-center justify-between gap-3 rounded-xl border border-red-500/40 bg-red-500/10 px-4 py-2.5 text-xs sm:text-sm text-red-200">
               <span>{errorBanner}</span>
               <button
                 type="button"
@@ -684,7 +683,11 @@ export default function ChatWorkspace({
                 <X className="h-4 w-4" />
               </button>
             </div>
-          )}
+          </div>
+        )}
+
+        {/* Main Content Area */}
+        <div className="flex-1 overflow-y-auto px-3 sm:px-6 py-4">
 
           {isEmptyState ? (
             <div className="h-full flex flex-col items-center justify-center max-w-2xl mx-auto text-center gap-5 py-4">
@@ -852,36 +855,52 @@ export default function ChatWorkspace({
                       )}
                     </div>
 
-                    {/* Assistant Actions */}
-                    {!isUser && msg.content && (
-                      <div className="flex items-center gap-2 mt-1.5 px-1">
-                        <button
-                          type="button"
-                          onClick={() => handleCopy(msg.id, msg.content)}
-                          className="flex items-center gap-1 text-[11px] text-[#AAA7B5] hover:text-[#F5F4FA] cursor-pointer"
-                        >
-                          {copiedId === msg.id ? (
-                            <Check className="h-3 w-3 text-[#A99AE5]" />
-                          ) : (
-                            <Copy className="h-3 w-3" />
-                          )}
-                          {copiedId === msg.id ? "Copied" : "Copy"}
-                        </button>
-                        {isLastAssistant && (
+                    {/* Message Timestamp & Assistant Actions */}
+                    <div className="flex items-center gap-3 mt-1.5 px-1">
+                      <span className="text-[10px] text-[#AAA7B5]/70">
+                        {new Date(msg.created_at).toLocaleTimeString([], {
+                          hour: "2-digit",
+                          minute: "2-digit",
+                        })}
+                      </span>
+                      {!isUser && msg.content && (
+                        <>
                           <button
                             type="button"
-                            onClick={handleRegenerate}
+                            onClick={() => handleCopy(msg.id, msg.content)}
                             className="flex items-center gap-1 text-[11px] text-[#AAA7B5] hover:text-[#F5F4FA] cursor-pointer"
                           >
-                            <RefreshCw className="h-3 w-3" />
-                            Regenerate
+                            {copiedId === msg.id ? (
+                              <Check className="h-3 w-3 text-[#A99AE5]" />
+                            ) : (
+                              <Copy className="h-3 w-3" />
+                            )}
+                            {copiedId === msg.id ? "Copied" : "Copy"}
                           </button>
-                        )}
-                      </div>
-                    )}
+                          {isLastAssistant && (
+                            <button
+                              type="button"
+                              onClick={handleRegenerate}
+                              className="flex items-center gap-1 text-[11px] text-[#AAA7B5] hover:text-[#F5F4FA] cursor-pointer"
+                            >
+                              <RefreshCw className="h-3 w-3" />
+                              Regenerate
+                            </button>
+                          )}
+                        </>
+                      )}
+                    </div>
                   </div>
                 );
               })}
+              {sending && messages[messages.length - 1]?.role === "user" && (
+                <div className="flex items-start">
+                  <div className="rounded-2xl px-4 py-3 text-sm bg-[#1A1820] border border-[#2B2836] text-[#AAA7B5] flex items-center gap-2">
+                    <Loader2 className="h-4 w-4 animate-spin text-[#A99AE5]" />
+                    <span>Thinking...</span>
+                  </div>
+                </div>
+              )}
               <div ref={messagesEndRef} />
             </div>
           )}
