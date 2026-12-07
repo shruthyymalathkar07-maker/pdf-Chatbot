@@ -35,10 +35,19 @@ class GeminiEmbeddingProvider:
         self.model_name = model_name
 
     async def embed_texts(self, texts: list[str]) -> list[list[float]]:
+        from google.genai import types
         out: list[list[float]] = []
-        for text in texts:
-            resp = await self.client.aio.models.embed_content(model=self.model_name, contents=text)
-            out.append(list(resp.embeddings[0].values))
+        config = types.EmbedContentConfig(output_dimensionality=settings.EMBEDDING_DIMENSION)
+        batch_size = 50
+        for i in range(0, len(texts), batch_size):
+            batch = texts[i : i + batch_size]
+            resp = await self.client.aio.models.embed_content(
+                model=self.model_name,
+                contents=batch,
+                config=config,
+            )
+            for emb in resp.embeddings:
+                out.append(list(emb.values))
         return out
 
 

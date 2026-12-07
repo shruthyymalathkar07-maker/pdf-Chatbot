@@ -70,7 +70,7 @@ class Settings(BaseSettings):
     EMBEDDING_PROVIDER: str = "sentence_transformers"  # sentence_transformers | gemini | openai | mock
     SENTENCE_TRANSFORMER_MODEL: str = "all-MiniLM-L6-v2"
     EMBEDDING_DIMENSION: int = 384
-    GEMINI_EMBEDDING_MODEL: str = "text-embedding-004"
+    GEMINI_EMBEDDING_MODEL: str = "gemini-embedding-001"
     OPENAI_EMBEDDING_MODEL: str = "text-embedding-3-small"
 
     # Image Generation & Editing
