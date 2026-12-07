@@ -39,6 +39,20 @@ async def init_db() -> None:
         if conn.dialect.name == "postgresql":
             await conn.execute(text("CREATE EXTENSION IF NOT EXISTS vector"))
         await conn.run_sync(Base.metadata.create_all)
+        if conn.dialect.name == "postgresql":
+            res = await conn.execute(
+                text(
+                    "SELECT format_type(atttypid, atttypmod) FROM pg_attribute "
+                    "WHERE attrelid = 'embeddings'::regclass AND attname = 'vector'"
+                )
+            )
+            col_type = res.scalar_one_or_none()
+            expected = f"vector({settings.EMBEDDING_DIMENSION})"
+            if col_type and col_type != expected:
+                await conn.execute(text("TRUNCATE TABLE embeddings CASCADE"))
+                await conn.execute(
+                    text(f"ALTER TABLE embeddings ALTER COLUMN vector TYPE {expected}")
+                )
 
 
 async def get_db() -> AsyncGenerator[AsyncSession, None]:

@@ -130,6 +130,19 @@ async def retrieve_relevant_chunks(
     document_ids: Optional[list[str]] = None,
     top_k: int | None = None,
 ) -> list[CitationOut]:
+    citations, _full = await _retrieve_with_full_text(
+        db=db, user_id=user_id, query=query, document_ids=document_ids, top_k=top_k
+    )
+    return citations
+
+
+async def _retrieve_with_full_text(
+    db: AsyncSession,
+    user_id: str,
+    query: str,
+    document_ids: Optional[list[str]] = None,
+    top_k: int | None = None,
+) -> tuple[list[CitationOut], list[str]]:
     """
     Retrieve top-k relevant chunks strictly isolated to `user_id`.
     Uses native pgvector cosine_distance on PostgreSQL and Python cosine similarity on SQLite.
@@ -195,7 +208,7 @@ async def retrieve_relevant_chunks(
     reranked.sort(key=lambda item: item[2], reverse=True)
     top = reranked[:k]
 
-    return [
+    citations = [
         CitationOut(
             document_id=doc.id,
             document_title=doc.title,
@@ -205,6 +218,8 @@ async def retrieve_relevant_chunks(
         )
         for chunk, doc, score in top
     ]
+    full_texts = [chunk.content[:2000] for chunk, _doc, _score in top]
+    return citations, full_texts
 
 
 STYLE_INSTRUCTIONS = {
@@ -223,7 +238,9 @@ async def answer_rag_question(
     document_ids: Optional[list[str]] = None,
     style: str = "standard",
 ) -> tuple[str, bool, list[CitationOut]]:
-    citations = await retrieve_relevant_chunks(db, user_id=user_id, query=question, document_ids=document_ids)
+    citations, full_texts = await _retrieve_with_full_text(
+        db, user_id=user_id, query=question, document_ids=document_ids
+    )
     llm = get_llm_provider()
 
     if not citations:
@@ -239,9 +256,9 @@ async def answer_rag_question(
         return answer, False, []
 
     context_blocks = []
-    for i, c in enumerate(citations, start=1):
+    for i, (c, full_txt) in enumerate(zip(citations, full_texts), start=1):
         context_blocks.append(
-            f"[Source {i} | Document: {c.document_title} | Page {c.page_number}]\n{c.excerpt}"
+            f"[Source {i} | Document: {c.document_title} | Page {c.page_number}]\n{full_txt}"
         )
     context_text = "\n\n---\n\n".join(context_blocks)
     style_hint = STYLE_INSTRUCTIONS.get(style, STYLE_INSTRUCTIONS["standard"])
