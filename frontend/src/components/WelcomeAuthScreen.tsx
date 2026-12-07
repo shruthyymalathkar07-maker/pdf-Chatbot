@@ -65,11 +65,11 @@ export default function WelcomeAuthScreen({ onAuthenticated }: WelcomeAuthScreen
 
         <div className="space-y-2 mt-2">
           <h1 className="text-2xl sm:text-3xl font-semibold tracking-tight text-[#F5F4FA]">
-            Welcome to Your AI Assistant
+            Welcome to Your Deskmate
           </h1>
           <p className="text-sm sm:text-base text-[#AAA7B5] max-w-sm mx-auto leading-relaxed">
-            Chat naturally, understand PDF documents with RAG, analyse images,
-            and create visuals with AI.
+            Your Deskmate who helps you understand concepts from your uploads,
+            analyse images, and interact with voice.
           </p>
         </div>
 

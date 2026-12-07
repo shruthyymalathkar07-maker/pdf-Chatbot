@@ -1006,7 +1006,7 @@ export default function ChatWorkspace({
                       className="w-full flex items-center gap-2 rounded-lg px-3 py-2 text-xs text-[#F5F4FA] hover:bg-[#282532] cursor-pointer"
                     >
                       <FileText className="h-4 w-4 text-[#91B5D2]" />
-                      Upload PDF (RAG)
+                      Upload PDF
                     </button>
                     <button
                       type="button"
