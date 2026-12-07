@@ -53,8 +53,8 @@ class GeminiEmbeddingProvider:
                         out.append(list(emb.values))
                     break
                 except Exception as exc:
-                    if ("429" in str(exc) or "RESOURCE_EXHAUSTED" in str(exc)) and attempt < 2:
-                        await asyncio.sleep(25)
+                    if ("429" in str(exc) or "RESOURCE_EXHAUSTED" in str(exc)) and attempt < 1:
+                        await asyncio.sleep(5)
                         continue
                     raise
         return out
