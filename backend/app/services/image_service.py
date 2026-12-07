@@ -27,15 +27,51 @@ async def generate_image_bytes(prompt: str) -> Tuple[bytes, str, str, str]:
         from google.genai import types
 
         client = genai.Client(api_key=settings.GEMINI_API_KEY)
-        result = await client.aio.models.generate_images(
-            model=settings.GEMINI_IMAGE_MODEL,
-            prompt=prompt,
-            config=types.GenerateImagesConfig(number_of_images=1, output_mime_type="image/png"),
+        if settings.GEMINI_IMAGE_MODEL.startswith("imagen-"):
+            result = await client.aio.models.generate_images(
+                model=settings.GEMINI_IMAGE_MODEL,
+                prompt=prompt,
+                config=types.GenerateImagesConfig(number_of_images=1, output_mime_type="image/png"),
+            )
+            if not result.generated_images:
+                raise HTTPException(status_code=502, detail="Image generation provider returned no image.")
+            img_bytes = result.generated_images[0].image.image_bytes
+            return img_bytes, "image/png", "gemini", settings.GEMINI_IMAGE_MODEL
+
+        candidates = [
+            settings.GEMINI_IMAGE_MODEL,
+            "gemini-2.5-flash-image",
+            "gemini-3.1-flash-image-preview",
+            "gemini-2.0-flash-exp-image-generation",
+        ]
+        seen = set()
+        models_to_try = [m for m in candidates if not (m in seen or seen.add(m))]
+        last_exc: Exception | None = None
+        for model_name in models_to_try:
+            try:
+                resp = await client.aio.models.generate_content(
+                    model=model_name,
+                    contents=prompt,
+                    config=types.GenerateContentConfig(response_modalities=["IMAGE"]),
+                )
+                for cand in resp.candidates or []:
+                    for p in cand.content.parts or []:
+                        if getattr(p, "inline_data", None) and p.inline_data.data:
+                            return (
+                                p.inline_data.data,
+                                p.inline_data.mime_type or "image/png",
+                                "gemini",
+                                model_name,
+                            )
+            except Exception as exc:
+                last_exc = exc
+                if "404" in str(exc) or "NOT_FOUND" in str(exc):
+                    continue
+                raise
+        raise HTTPException(
+            status_code=502,
+            detail=f"Image generation failed: {last_exc or 'No image returned by Gemini.'}",
         )
-        if not result.generated_images:
-            raise HTTPException(status_code=502, detail="Image generation provider returned no image.")
-        img_bytes = result.generated_images[0].image.image_bytes
-        return img_bytes, "image/png", "gemini", settings.GEMINI_IMAGE_MODEL
 
     if provider == "openai":
         if not settings.OPENAI_API_KEY:

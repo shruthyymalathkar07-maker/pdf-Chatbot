@@ -75,7 +75,7 @@ class Settings(BaseSettings):
 
     # Image Generation & Editing
     IMAGE_PROVIDER: str = "gemini"  # gemini | openai | mock
-    GEMINI_IMAGE_MODEL: str = "imagen-3.0-generate-002"
+    GEMINI_IMAGE_MODEL: str = "gemini-2.5-flash-image"
     GEMINI_IMAGE_EDIT_MODEL: str = "gemini-2.5-flash-image"
     OPENAI_IMAGE_MODEL: str = "gpt-image-1"
 
