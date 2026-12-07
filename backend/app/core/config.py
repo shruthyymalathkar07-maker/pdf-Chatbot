@@ -59,8 +59,8 @@ class Settings(BaseSettings):
     # AI Providers
     LLM_PROVIDER: str = "gemini"  # gemini | openai | mock
     GEMINI_API_KEY: str = ""
-    GEMINI_CHAT_MODEL: str = "gemini-2.5-flash"
-    GEMINI_VISION_MODEL: str = "gemini-2.5-flash"
+    GEMINI_CHAT_MODEL: str = "gemini-3.5-flash-lite"
+    GEMINI_VISION_MODEL: str = "gemini-3.5-flash-lite"
 
     OPENAI_API_KEY: str = ""
     OPENAI_CHAT_MODEL: str = "gpt-4o-mini"

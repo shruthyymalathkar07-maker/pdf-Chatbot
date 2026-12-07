@@ -2,9 +2,9 @@ import type { Metadata } from "next";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "Multimodal AI Assistant",
+  title: "Deskmate AI",
   description:
-    "Futuristic multimodal AI assistant for conversations, PDF RAG research, image understanding, image generation, image editing, and voice interaction.",
+    "Deskmate AI — Multimodal AI assistant for conversations, PDF RAG research, image understanding, image generation, image editing, and voice interaction.",
 };
 
 export default function RootLayout({

@@ -638,7 +638,7 @@ export default function ChatWorkspace({
               </button>
             )}
             <span className="text-sm font-semibold tracking-tight text-[#F5F4FA]">
-              AI Assistant
+              Deskmate AI
             </span>
             {selectedPdfIds.length > 0 && (
               <span className="hidden sm:inline-flex items-center gap-1 rounded-full bg-[#91B5D2]/15 border border-[#91B5D2]/35 px-2.5 py-0.5 text-[11px] text-[#91B5D2]">

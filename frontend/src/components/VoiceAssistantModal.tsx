@@ -127,6 +127,7 @@ export default function VoiceAssistantModal({
         rec.interimResults = true;
         rec.lang = "en-US";
         let finalText = "";
+        let latestTranscript = "";
 
         rec.onresult = (event: any) => {
           let interim = "";
@@ -135,11 +136,12 @@ export default function VoiceAssistantModal({
             if (event.results[i].isFinal) finalText += txt + " ";
             else interim += txt;
           }
-          setTranscript((finalText + interim).trim());
+          latestTranscript = (finalText + interim).trim();
+          setTranscript(latestTranscript);
         };
 
         rec.onend = () => {
-          const textToSend = finalText.trim();
+          const textToSend = (finalText || latestTranscript).trim();
           if (textToSend) {
             handleVoiceSubmit(textToSend);
           } else {
