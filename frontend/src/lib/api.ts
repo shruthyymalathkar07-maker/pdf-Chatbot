@@ -15,6 +15,10 @@ export function setSessionToken(token: string | null) {
   sessionToken = token;
 }
 
+export function getSessionToken(): string | null {
+  return sessionToken;
+}
+
 export function getApiBase(): string {
   return API_BASE;
 }

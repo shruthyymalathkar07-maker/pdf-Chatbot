@@ -29,9 +29,10 @@ import {
   X,
 } from "lucide-react";
 import RobotOrbitHero from "./RobotOrbitHero";
+import ProtectedImage from "./ProtectedImage";
 import SettingsModal from "./SettingsModal";
 import VoiceAssistantModal from "./VoiceAssistantModal";
-import { api, getProtectedFileUrl } from "@/lib/api";
+import { api } from "@/lib/api";
 import type {
   ChatMessage,
   Conversation,
@@ -776,8 +777,8 @@ export default function ChatWorkspace({
                                     <div className="text-[10px] text-[#AAA7B5] mb-1">
                                       Original
                                     </div>
-                                    <img
-                                      src={getProtectedFileUrl(att.source_url)}
+                                    <ProtectedImage
+                                      src={att.source_url}
                                       alt="Original"
                                       className="rounded-xl border border-[#312D3D] max-h-52 w-full object-cover"
                                     />
@@ -786,8 +787,8 @@ export default function ChatWorkspace({
                                     <div className="text-[10px] text-[#A99AE5] mb-1">
                                       Edited
                                     </div>
-                                    <img
-                                      src={getProtectedFileUrl(att.url)}
+                                    <ProtectedImage
+                                      src={att.url}
                                       alt="Edited"
                                       className="rounded-xl border border-[#A99AE5]/40 max-h-52 w-full object-cover"
                                     />
@@ -795,8 +796,8 @@ export default function ChatWorkspace({
                                 </div>
                               )}
                               {!att.source_url && att.file_kind === "image" && (
-                                <img
-                                  src={getProtectedFileUrl(att.url)}
+                                <ProtectedImage
+                                  src={att.url}
                                   alt={att.filename}
                                   className="rounded-xl border border-[#312D3D] max-h-72 object-contain"
                                 />
