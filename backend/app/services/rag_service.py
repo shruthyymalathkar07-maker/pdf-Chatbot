@@ -47,16 +47,38 @@ async def ingest_pdf_document(db: AsyncSession, document: Document, uploaded_fil
         await db.commit()
 
         chunks = chunk_pages(pages, document_id=document.id)
-        # Keep large reports within free-tier per-minute embedding quotas
-        if len(chunks) > 75:
+        # Keep large/multi-page reports within free-tier per-minute embedding quotas
+        if len(chunks) > 70:
             total_chars = sum(len(p.text) for p in pages)
-            adaptive_size = max(settings.RAG_CHUNK_SIZE, (total_chars // 70) + 1)
+            adaptive_size = max(settings.RAG_CHUNK_SIZE, (total_chars // 65) + 1)
             chunks = chunk_pages(
                 pages,
                 document_id=document.id,
                 chunk_size=adaptive_size,
                 chunk_overlap=min(200, adaptive_size // 6),
             )
+        # If the PDF has >70 pages, merge adjacent chunks so total chunks <= 70
+        if len(chunks) > 70:
+            group_size = (len(chunks) + 69) // 70
+            merged = []
+            for idx, i in enumerate(range(0, len(chunks), group_size)):
+                group = chunks[i : i + group_size]
+                combined_text = "\n\n".join(
+                    f"[Page {c.page_number}] {c.content}" for c in group
+                )
+                merged.append(
+                    type(group[0])(
+                        chunk_index=idx,
+                        page_number=group[0].page_number,
+                        content=combined_text,
+                        metadata={
+                            "document_id": document.id,
+                            "page": group[0].page_number,
+                            "pages": [c.page_number for c in group],
+                        },
+                    )
+                )
+            chunks = merged
         if not chunks:
             document.status = "failed"
             document.error_message = "Document produced zero text chunks."
