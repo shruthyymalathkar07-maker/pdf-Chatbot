@@ -600,7 +600,7 @@ export default function ChatWorkspace({
   );
 
   return (
-    <div className="flex h-screen w-full bg-[#151419] text-[#F5F4FA] overflow-hidden">
+    <div className="flex h-[100dvh] w-full bg-[#151419] text-[#F5F4FA] overflow-hidden">
       {/* Desktop Sidebar */}
       {sidebarOpen && <aside className="hidden md:block shrink-0">{sidebarContent}</aside>}
 
@@ -691,7 +691,7 @@ export default function ChatWorkspace({
         <div className="flex-1 overflow-y-auto px-3 sm:px-6 py-4">
 
           {isEmptyState ? (
-            <div className="h-full flex flex-col items-center justify-center max-w-2xl mx-auto text-center gap-5 py-4">
+            <div className="min-h-full flex flex-col items-center justify-center max-w-2xl mx-auto text-center gap-4 sm:gap-5 py-4">
               <h1 className="text-xl sm:text-2xl font-semibold text-[#F5F4FA]">
                 Hello! How can I help you today?
               </h1>
@@ -760,7 +760,7 @@ export default function ChatWorkspace({
                     className={`flex flex-col ${isUser ? "items-end" : "items-start"}`}
                   >
                     <div
-                      className={`max-w-[92%] sm:max-w-[82%] rounded-2xl px-4 py-3 text-sm ${
+                      className={`max-w-[92%] sm:max-w-[82%] rounded-2xl px-3.5 sm:px-4 py-3 text-sm break-words overflow-x-auto ${
                         isUser
                           ? "bg-[#211F28] border border-[#312D3D] text-[#F5F4FA]"
                           : "bg-[#1A1820] border border-[#2B2836] text-[#F5F4FA]"
@@ -772,7 +772,7 @@ export default function ChatWorkspace({
                           {msg.attachments_json.map((att) => (
                             <div key={att.file_id} className="space-y-2">
                               {att.source_url && (
-                                <div className="grid grid-cols-2 gap-2">
+                                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                                   <div>
                                     <div className="text-[10px] text-[#AAA7B5] mb-1">
                                       Original
@@ -908,7 +908,7 @@ export default function ChatWorkspace({
         </div>
 
         {/* Bottom Composer */}
-        <div className="border-t border-[#312D3D]/80 bg-[#151419] px-3 sm:px-6 py-3">
+        <div className="border-t border-[#312D3D]/80 bg-[#151419] px-3 sm:px-6 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
           <div className="max-w-3xl mx-auto space-y-2">
             {/* Active Mode & Context Pills */}
             <div className="flex flex-wrap items-center gap-2">

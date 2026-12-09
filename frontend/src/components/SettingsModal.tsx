@@ -93,7 +93,7 @@ export default function SettingsModal({
       aria-modal="true"
       aria-label="Settings"
     >
-      <div className="w-full max-w-2xl rounded-2xl bg-[#211F28] border border-[#312D3D] overflow-hidden shadow-2xl">
+      <div className="w-full max-w-2xl max-h-[90dvh] flex flex-col rounded-2xl bg-[#211F28] border border-[#312D3D] overflow-hidden shadow-2xl">
         {/* Header */}
         <div className="flex items-center justify-between px-5 py-4 border-b border-[#312D3D]">
           <h2 className="text-base font-semibold text-[#F5F4FA]">Settings</h2>

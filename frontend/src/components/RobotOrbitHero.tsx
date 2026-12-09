@@ -26,14 +26,13 @@ const ORBIT_ITEMS = [
 
 export default function RobotOrbitHero({ size = "lg" }: RobotOrbitHeroProps) {
   const isLarge = size === "lg";
-  // Container & orbit dimensions tuned so icons maintain clear distance from robot
+  // Container & orbit dimensions tuned so icons maintain clear distance from robot across phones & desktops
   const containerClass = isLarge
-    ? "w-[270px] h-[270px] sm:w-[320px] sm:h-[320px]"
-    : "w-[220px] h-[220px] sm:w-[250px] sm:h-[250px]";
+    ? "w-[250px] h-[250px] sm:w-[320px] sm:h-[320px] [--orbit-r:100px] sm:[--orbit-r:128px]"
+    : "w-[210px] h-[210px] sm:w-[250px] sm:h-[250px] [--orbit-r:84px] sm:[--orbit-r:100px]";
   const robotSizeClass = isLarge
-    ? "w-[136px] h-[136px] sm:w-[162px] sm:h-[162px]"
-    : "w-[110px] h-[110px] sm:w-[126px] sm:h-[126px]";
-  const radius = isLarge ? 128 : 100;
+    ? "w-[122px] h-[122px] sm:w-[162px] sm:h-[162px]"
+    : "w-[100px] h-[100px] sm:w-[126px] sm:h-[126px]";
 
   return (
     <div
@@ -53,15 +52,15 @@ export default function RobotOrbitHero({ size = "lg" }: RobotOrbitHeroProps) {
       <div className="orbit-ring absolute inset-0 flex items-center justify-center pointer-events-none">
         {ORBIT_ITEMS.map(({ label, Icon, color, angle }) => {
           const rad = (angle * Math.PI) / 180;
-          const x = Math.round(Math.cos(rad) * radius);
-          const y = Math.round(Math.sin(rad) * radius);
+          const cos = Math.cos(rad).toFixed(4);
+          const sin = Math.sin(rad).toFixed(4);
 
           return (
             <div
               key={label}
               title={label}
               style={{
-                transform: `translate(${x}px, ${y}px)`,
+                transform: `translate(calc(var(--orbit-r) * ${cos}), calc(var(--orbit-r) * ${sin}))`,
               }}
               className="absolute flex items-center justify-center"
             >

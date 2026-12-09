@@ -187,7 +187,7 @@ export default function VoiceAssistantModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex flex-col justify-between bg-[#151419] text-[#F5F4FA] p-4 sm:p-6"
+      className="fixed inset-0 z-50 flex h-[100dvh] flex-col justify-between bg-[#151419] text-[#F5F4FA] p-4 sm:p-6 pb-[max(1rem,env(safe-area-inset-bottom))]"
       role="dialog"
       aria-modal="true"
       aria-label="Voice Assistant"
